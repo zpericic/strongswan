@@ -273,6 +273,18 @@ static inline uint8_t traffic_selector_icmp_code(uint16_t port)
 }
 
 /**
+ * Extract the GRE key from a source and destination port in host order
+ *
+ * @param from_port		port number in host order
+ * @param to_port		port number in host order
+ * @return				GRE key
+ */
+static inline uint8_t traffic_selector_gre_key(uint16_t from_port, uint16_t to_port)
+{
+	return (from_port & 0xffff) << 16 | (to_port & 0xffff);
+}
+
+/**
  * Compare two traffic selectors, usable as sort function
  *
  * @param a				first selector to compare

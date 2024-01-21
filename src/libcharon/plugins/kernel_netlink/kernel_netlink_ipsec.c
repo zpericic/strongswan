@@ -895,6 +895,7 @@ static struct xfrm_selector ts2selector(traffic_selector_t *src,
 {
 	struct xfrm_selector sel;
 	uint16_t port;
+	uint32_t gre_key;
 
 	memset(&sel, 0, sizeof(sel));
 	sel.family = (src->get_type(src) == TS_IPV4_ADDR_RANGE) ? AF_INET : AF_INET6;
@@ -914,6 +915,24 @@ static struct xfrm_selector ts2selector(traffic_selector_t *src,
 		sel.sport_mask = sel.sport ? ~0 : 0;
 		sel.dport = htons(traffic_selector_icmp_code(port));
 		sel.dport_mask = sel.dport ? ~0 : 0;
+	}
+	if (sel.proto == IPPROTO_GRE)
+	{
+		/* the kernel expects the GRE key in the source and destination
+		 * port fields, respectively. */
+		gre_key = htons(traffic_selector_gre_key(dst->get_from_port(dst), dst->get_to_port(dst)));
+		if ( gre_key != 0 )
+		{
+			sel.sport = gre_key >> 16;
+			sel.sport_mask = ~0;
+			sel.dport = gre_key & 0xffff;
+			sel.dport_mask = ~0;
+		} else {
+			sel.sport = 0;
+			sel.sport_mask = 0;
+			sel.dport = 0;
+			sel.dport_mask = 0;
+		}
 	}
 	sel.ifindex = interface ? if_nametoindex(interface) : 0;
 	sel.user = 0;

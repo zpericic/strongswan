@@ -926,7 +926,27 @@ static bool parse_protoport(char *token, uint16_t *from_port,
 			*protocol = (uint8_t)p;
 		}
 	}
-	if (streq(port, "%any"))
+	if (*protocol == IPPROTO_GRE)
+	{
+		if (*port && !streq(port, "%any"))
+		{
+			p = strtol(port, &endptr, 0);
+			if (p < 0 || p > 0xffffffff)
+			{
+				return FALSE;
+			}
+			*from_port = (p >> 16) & 0xffff;
+			*to_port = p & 0xffff;
+			if (*endptr)
+				return FALSE;
+		}
+		else
+		{
+			*from_port = 0;
+			*to_port = 0;
+		}
+	}
+	else if (streq(port, "%any"))
 	{
 		*from_port = 0;
 		*to_port = 0xffff;

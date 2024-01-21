@@ -325,7 +325,29 @@ static void kw_end(starter_conn_t *conn, starter_end_t *end, kw_token_t token,
 					end->protocol = (uint8_t)p;
 				}
 			}
-			if (streq(port, "%any"))
+			if (end->protocol == IPPROTO_GRE)
+			{
+				if (*port && !streq(port, "%any"))
+				{
+					p = strtol(port, &endptr, 0);
+					if (p < 0 || p > 0xffffffff)
+					{
+						DBG1(DBG_APP, "# bad GRE key: %s=%s", key, port);
+						goto err;
+					}
+					end->from_port = (p >> 16) & 0xffff;
+					end->to_port = p & 0xffff;
+					if (*endptr)
+					{
+						DBG1(DBG_APP, "# bad GRE key: %s=%s", key, port);
+						goto err;
+					}
+				} else {
+					end->from_port = 0;
+					end->to_port = 0;
+				}
+			}
+			else if (streq(port, "%any"))
 			{
 				end->from_port = 0;
 				end->to_port = 0xffff;

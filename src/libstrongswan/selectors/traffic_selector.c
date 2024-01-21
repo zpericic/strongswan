@@ -206,6 +206,18 @@ static int print_icmp(printf_hook_data_t *data, uint16_t port)
 }
 
 /**
+ * Print GRE key
+ */
+static int print_gre(printf_hook_data_t *data, uint16_t from_port, uint16_t to_port)
+{
+	uint32_t gre_key;
+
+	gre_key = traffic_selector_gre_key(from_port, to_port);
+
+	return print_in_hook(data, "%d", gre_key);
+}
+
+/**
  * Described in header.
  */
 int traffic_selector_printf_hook(printf_hook_data_t *data,
@@ -319,6 +331,10 @@ int traffic_selector_printf_hook(printf_hook_data_t *data,
 			{
 				written += print_icmp(data, this->from_port);
 			}
+			else if (this->protocol == IPPROTO_GRE)
+			{
+				written += print_gre(data, this->from_port, this->to_port);
+			}
 			else
 			{
 				serv = getservbyport(htons(this->from_port), serv_proto);
@@ -331,6 +347,10 @@ int traffic_selector_printf_hook(printf_hook_data_t *data,
 					written += print_in_hook(data, "%d", this->from_port);
 				}
 			}
+		}
+		else if (this->protocol == IPPROTO_GRE)
+		{
+			written += print_gre(data, this->from_port, this->to_port);
 		}
 		else if (is_opaque(this))
 		{

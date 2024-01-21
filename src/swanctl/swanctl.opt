@@ -805,6 +805,9 @@ connections.<conn>.children.<child>.local_ts = dynamic
 	equal to 256, with the type in the most significant 8 bits and the code in
 	the least significant 8 bits.
 
+	If protocol is restricted to GRE, port restriction specifies GRE key
+	in 32 bit numeric form eg. dynamic[gre/100].
+
 	When IKEv1 is used only the first selector is interpreted, except if
 	the Cisco Unity extension plugin is used. This is due to a limitation of the
 	IKEv1 protocol, which only allows a single pair of selectors per CHILD_SA.

@@ -750,7 +750,27 @@ CALLBACK(parse_ts, bool,
 				proto = (uint8_t)p;
 			}
 		}
-		if (streq(port, "opaque"))
+		if (proto == IPPROTO_GRE)
+		{
+			if (*port && !streq(port, "any"))
+			{
+				p = strtol(port, &end, 0);
+				if (p < 0 || p > 0xffffffff)
+				{
+					return FALSE;
+				}
+				from = (p >> 16) & 0xffff;
+				to = p & 0xffff;
+				if (*end)
+				{
+					return FALSE;
+				}
+			} else {
+				from = 0;
+				to = 0;
+			}
+		}
+		else if (streq(port, "opaque"))
 		{
 			from = 0xffff;
 			to = 0;
@@ -786,6 +806,11 @@ CALLBACK(parse_ts, bool,
 				}
 			}
 		}
+	}
+	else if (proto == IPPROTO_GRE)
+	{
+		from = 0;
+		to = 0;
 	}
 	if (streq(buf, "dynamic"))
 	{
