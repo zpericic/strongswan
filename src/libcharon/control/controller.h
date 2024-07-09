@@ -99,6 +99,34 @@ struct controller_t {
 						 level_t max_level, u_int timeout, bool limits);
 
 	/**
+	 * Initiate a CHILD_SA, and if required, an IKE_SA.
+	 *
+	 * If a callback is provided the function is synchronous and thus blocks
+	 * until the IKE_SA is established or failed.
+	 *
+	 * @param peer_cfg		peer_cfg to use for IKE_SA setup
+	 * @param child_cfg		optional child_cfg to set up CHILD_SA from
+	 * @param my_host		optional address hint for source
+	 * @param other_host		optional address hint for destination
+	 * @param cb			logging callback
+	 * @param param			parameter to include in each call of cb
+	 * @param max_level		maximum log level for which cb is invoked
+	 * @param timeout		timeout in ms to wait for callbacks, 0 to disable
+	 * @param limits		whether to check limits regarding IKE_SA initiation
+	 * @return
+	 *						- SUCCESS, if CHILD_SA established
+	 *						- FAILED, if setup failed
+	 *						- NEED_MORE, if callback returned FALSE
+	 *						- OUT_OF_RES if timed out
+	 *						- INVALID_STATE if limits prevented initiation
+	 */
+	status_t (*initiate2)(controller_t *this,
+						 peer_cfg_t *peer_cfg, child_cfg_t *child_cfg,
+						 host_t *my_host, host_t *other_host,
+						 controller_cb_t callback, void *param,
+						 level_t max_level, u_int timeout, bool limits);
+
+	/**
 	 * Terminate an IKE_SA and all of its CHILD_SAs.
 	 *
 	 * If a callback is provided the function is synchronous and thus blocks

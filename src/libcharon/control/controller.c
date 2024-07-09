@@ -1,4 +1,6 @@
 /*
+ * Copyright (C) 2023 Zoran Peričić <zpericic@netst.org>
+ * Copyright (C) 2014 Timo Teräs <timo.teras@iki.fi>
  * Copyright (C) 2011-2023 Tobias Brunner
  * Copyright (C) 2007-2011 Martin Willi
  *
@@ -106,6 +108,16 @@ struct interface_listener_t {
 	 * IKE_SA to handle
 	 */
 	ike_sa_t *ike_sa;
+
+	/**
+	 * Our host hint.
+	 */
+	host_t *my_host;
+
+	/**
+	 * Other host hint.
+	 */
+	host_t *other_host;
 
 	/**
 	 * unique ID, used for various methods
@@ -422,6 +434,8 @@ METHOD(job_t, destroy_job, void,
 		DESTROY_IF(this->listener.done);
 		DESTROY_IF(this->listener.child_cfg);
 		DESTROY_IF(this->listener.peer_cfg);
+		DESTROY_IF(this->listener.my_host);
+		DESTROY_IF(this->listener.other_host);
 		free(this);
 	}
 }
@@ -439,8 +453,10 @@ METHOD(job_t, initiate_execute, job_requeue_t,
 	ike_sa_t *ike_sa;
 	interface_listener_t *listener = &job->listener;
 
-	ike_sa = charon->ike_sa_manager->checkout_by_config(charon->ike_sa_manager,
-														listener->peer_cfg);
+	ike_sa = charon->ike_sa_manager->checkout_by_config2(charon->ike_sa_manager,
+														listener->peer_cfg,
+														listener->my_host,
+														listener->other_host);
 	if (!ike_sa)
 	{
 		listener->status = FAILED;
@@ -523,6 +539,15 @@ METHOD(controller_t, initiate, status_t,
 	controller_cb_t callback, void *param, level_t max_level, u_int timeout,
 	bool limits)
 {
+	return this->public.initiate2(&this->public, peer_cfg, child_cfg, NULL, NULL, callback, param, max_level, timeout, limits);
+}
+
+METHOD(controller_t, initiate2, status_t,
+	private_controller_t *this, peer_cfg_t *peer_cfg, child_cfg_t *child_cfg,
+	host_t *my_host, host_t *other_host,
+	controller_cb_t callback, void *param, level_t max_level, u_int timeout,
+	bool limits)
+{
 	interface_job_t *job;
 	status_t status;
 
@@ -545,6 +570,8 @@ METHOD(controller_t, initiate, status_t,
 			.status = FAILED,
 			.child_cfg = child_cfg,
 			.peer_cfg = peer_cfg,
+			.my_host = my_host ? my_host->clone(my_host) : NULL,
+			.other_host = other_host ? other_host->clone(other_host) : NULL,
 			.lock = spinlock_create(),
 			.options.limits = limits,
 		},
@@ -792,6 +819,7 @@ controller_t *controller_create(void)
 		.public = {
 			.create_ike_sa_enumerator = _create_ike_sa_enumerator,
 			.initiate = _initiate,
+			.initiate2 = _initiate2,
 			.terminate_ike = _terminate_ike,
 			.terminate_child = _terminate_child,
 			.destroy = _destroy,
